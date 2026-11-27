@@ -17,8 +17,37 @@ WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
-RUN .venv/bin/python -c \
-    "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
+RUN uv pip install --python .venv/bin/python onnxruntime==1.26.0
+RUN .venv/bin/python - <<'PY'
+from pathlib import Path
+from platform import machine
+
+from huggingface_hub import hf_hub_download
+
+model_dir = Path("/opt/minilm")
+model_file = {
+    "aarch64": "model_qint8_arm64.onnx",
+    "x86_64": "model_quint8_avx2.onnx",
+}[machine()]
+model_options = {
+    "repo_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "855bcf54d21334332f75db10bdd48970ff0ef547",
+    "local_dir": model_dir,
+}
+hf_hub_download(filename="tokenizer.json", **model_options)
+downloaded = hf_hub_download(filename=f"onnx/{model_file}", **model_options)
+Path(downloaded).rename(model_dir / "model.onnx")
+PY
+COPY app/features/ai_coach/embeddings.py ./embedding_check.py
+RUN MINILM_ONNX_MODEL_DIR=/opt/minilm .venv/bin/python - <<'PY'
+from math import isclose
+from runpy import run_path
+
+generate_embedding = run_path("embedding_check.py")["generate_embedding"]
+embedding = generate_embedding("HireFlow embedding build check")
+assert len(embedding) == 384
+assert isclose(sum(value * value for value in embedding), 1.0, rel_tol=1e-5)
+PY
 
 FROM ${PYTHON_IMAGE} AS runtime
 
@@ -26,6 +55,7 @@ ENV FORWARDED_ALLOW_IPS=127.0.0.1 \
     HF_HOME=/opt/huggingface \
     HF_HUB_DISABLE_TELEMETRY=1 \
     HF_HUB_OFFLINE=1 \
+    MINILM_ONNX_MODEL_DIR=/opt/minilm \
     PATH=/app/.venv/bin:${PATH} \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -49,7 +79,7 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY --from=builder --chown=hireflow:hireflow /app/.venv /app/.venv
-COPY --from=builder --chown=hireflow:hireflow /opt/huggingface /opt/huggingface
+COPY --from=builder --chown=hireflow:hireflow /opt/minilm/model.onnx /opt/minilm/tokenizer.json /opt/minilm/
 COPY --chown=hireflow:hireflow app ./app
 COPY --chown=hireflow:hireflow alembic.ini ./
 COPY --chown=hireflow:hireflow migrations ./migrations

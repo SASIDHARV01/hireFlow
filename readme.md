@@ -158,7 +158,7 @@ Serve the frontend over HTTPS. Use `APP_ORIGIN` without a trailing slash so regi
 | Symptom | What to check |
 | --- | --- |
 | Backend reports a missing setting | Check `backend/.env` locally or the production process environment. |
-| Backend startup cannot load the embedding model | Make Hugging Face reachable for the first local startup or use a populated model cache. The production Docker build downloads the model into the image. |
+| A local analysis cannot load the embedding model | Make Hugging Face reachable for the first analysis or use a populated model cache. The production Docker build downloads and verifies the model ahead of time. |
 | `/ready` returns 503 | Check that PostgreSQL, Redis, and Qdrant are running and that their URLs are reachable from the backend. |
 | Frontend requests fail with 403 | Check that `APP_ORIGIN` matches the exact frontend URL and that the API hostname is in `TRUSTED_HOSTS`. |
 | Image extraction fails locally | Run `tesseract --version` on the machine running FastAPI and verify that the image text is readable. |

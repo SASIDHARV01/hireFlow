@@ -1,30 +1,17 @@
-from sentence_transformers import SentenceTransformer
-from sentence_transformers.util import cos_sim
+from math import sumprod
 
-
-MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-
-model = SentenceTransformer(MODEL_NAME)
+from app.features.ai_coach.embeddings import generate_embedding
 
 
 def calculate_semantic_similarity(
     resume_text: str,
     job_description_text: str,
 ) -> float:
-    resume_embedding = model.encode(
-        resume_text,
-        convert_to_tensor=True,
+    # A dot product of normalized embeddings is their cosine similarity.
+    similarity = sumprod(
+        generate_embedding(resume_text),
+        generate_embedding(job_description_text),
     )
-
-    job_embedding = model.encode(
-        job_description_text,
-        convert_to_tensor=True,
-    )
-
-    similarity = cos_sim(
-        resume_embedding,
-        job_embedding,
-    ).item()
 
     score = max(
         0.0,

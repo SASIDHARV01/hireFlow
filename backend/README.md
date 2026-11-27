@@ -76,9 +76,10 @@ proxy. PostgreSQL, Redis, and Qdrant are reachable only on an internal Docker
 network. Set `FORWARDED_ALLOW_IPS` to the exact proxy IP or CIDR that connects
 to Uvicorn; never use `*` in production.
 
-The image installs Tesseract for image OCR and includes the locked
-`all-MiniLM-L6-v2` model so startup does not download model files. The build
-therefore requires registry and Hugging Face access. Uploaded resumes and job
+The image installs Tesseract for image OCR and includes a pinned, 8-bit ONNX
+export of `all-MiniLM-L6-v2`. The build verifies a sample embedding and requires
+registry and Hugging Face access. The API starts before loading the model and
+shares one model per worker for matching and the coach. Uploaded resumes and job
 descriptions persist in the `backend_storage` volume; PostgreSQL and Qdrant
 use their own persistent volumes. Redis stores rate-limit counters only and
 is intentionally ephemeral.
