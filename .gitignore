@@ -1,0 +1,9 @@
+storage/
+.env
+.env.*
+!.env.example
+!.env.production.example
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store

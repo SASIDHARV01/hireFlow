@@ -1,0 +1,36 @@
+# Local infrastructure. Production deployment is configured separately.
+
+services:
+
+  postgres:
+    image: postgres:17
+    container_name: phoenix-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-phoenix}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-phoenix123}
+      POSTGRES_DB: ${POSTGRES_DB:-phoenix}
+    ports:
+      - "${SERVICE_BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:8
+    container_name: phoenix-redis
+    restart: unless-stopped
+    ports:
+      - "${SERVICE_BIND_HOST:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: phoenix-qdrant
+    restart: unless-stopped
+    ports:
+      - "${SERVICE_BIND_HOST:-127.0.0.1}:${QDRANT_PORT:-6333}:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+volumes:
+  postgres_data:
+  qdrant_data:
