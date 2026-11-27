@@ -18,6 +18,7 @@ VECTOR_SIZE = 384
 def get_qdrant_client() -> QdrantClient:
     return QdrantClient(
         url=settings.QDRANT_URL,
+        api_key=settings.qdrant_api_key or None,
     )
 
 

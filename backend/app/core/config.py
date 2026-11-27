@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     redis_url: str = Field(min_length=1, repr=False)
 
     qdrant_url: str = Field(min_length=1, repr=False)
+    qdrant_api_key: str | None = Field(default=None, repr=False)
 
     jwt_secret: str = Field(min_length=1, repr=False)
 

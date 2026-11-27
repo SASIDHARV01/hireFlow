@@ -76,6 +76,7 @@ class ReadinessCheckTests(unittest.TestCase):
         )
         qdrant_client.assert_called_once_with(
             url=settings.qdrant_url,
+            api_key=settings.qdrant_api_key or None,
             timeout=settings.health_check_timeout_seconds,
         )
 
