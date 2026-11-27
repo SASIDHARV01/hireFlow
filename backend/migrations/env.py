@@ -1,6 +1,6 @@
 from logging.config import fileConfig
 from app.core.config import settings
-from sqlalchemy import engine_from_config
+from sqlalchemy import create_engine
 from sqlalchemy import pool
 from alembic import context
 from app.shared.database.base import Base
@@ -20,10 +20,6 @@ from app.features.ai_coach.models import (
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-config.set_main_option(
-    "sqlalchemy.url",
-    settings.database_url,
-)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
@@ -54,9 +50,8 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = config.get_main_option("sqlalchemy.url")
     context.configure(
-        url=url,
+        url=settings.database_url,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -73,9 +68,9 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
+    # Pass the URL directly so percent-encoded credentials bypass INI interpolation.
+    connectable = create_engine(
+        settings.database_url,
         poolclass=pool.NullPool,
     )
 
